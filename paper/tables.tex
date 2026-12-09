@@ -1,0 +1,22 @@
+\begin{table*}[t]\centering\footnotesize\setlength{\tabcolsep}{3pt}
+\caption{InfiAgent-DABench subset. Acc.: all sub-answers correct; Part.: fraction of correct sub-answers; kTok: tokens per question (thousands); Calls: LLM calls per question; Err.: fraction of actions that failed; Abst.: answers that decline or return NaN.}\label{tab:dab}
+\begin{tabular}{@{}llcccccc@{}}\toprule
+Model & Method & Acc.\,\% [95\% CI] & Part.\,\% & kTok & Calls & Err.\,\% & Abst.\,\% \\\midrule
+\multirow{3}{*}{gpt-oss-20b (n=16)} & CoT & 25 [6,50] & 31 & 0.7 & 1.0 & -- & 31 \\
+ & JSON tools & 69 [44,88] & 72 & 9.8 & 4.9 & 4 & 12 \\
+ & CodeAct & \textbf{75} [50,94] & 81 & 4.1 & 4.0 & 38 & 0 \\
+\midrule
+\multirow{3}{*}{gpt-oss-120b (n=3)} & CoT & 0 [0,0] & 0 & 0.8 & 1.0 & -- & 67 \\
+ & JSON tools & \textbf{100} [100,100] & 100 & 6.9 & 3.7 & 14 & 0 \\
+ & CodeAct & \textbf{100} [100,100] & 100 & 3.6 & 3.3 & 0 & 0 \\
+\bottomrule\end{tabular}\end{table*}
+\begin{table}[t]\centering\footnotesize
+\caption{Exact McNemar tests on paired outcomes. $n_{A}$ ($n_{B}$): questions solved only by A (B).}\label{tab:mcnemar}
+\begin{tabular}{@{}llccc@{}}\toprule Data / model & A vs.\ B & $n_A$ & $n_B$ & $p$ \\\midrule
+DAB / gpt-oss-20b & CoT vs.\ JSON tools & 1 & 8 & 0.039 \\
+DAB / gpt-oss-20b & CoT vs.\ CodeAct & 1 & 9 & 0.021 \\
+DAB / gpt-oss-20b & JSON tools vs.\ CodeAct & 1 & 2 & 1.000 \\
+DAB / gpt-oss-120b & CoT vs.\ JSON tools & 0 & 3 & 0.250 \\
+DAB / gpt-oss-120b & CoT vs.\ CodeAct & 0 & 3 & 0.250 \\
+DAB / gpt-oss-120b & JSON tools vs.\ CodeAct & 0 & 0 & 1.000 \\
+\bottomrule\end{tabular}\end{table}

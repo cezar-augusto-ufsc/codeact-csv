@@ -1,0 +1,147 @@
+\documentclass[conference,10pt]{IEEEtran}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{times}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{multirow}
+\usepackage{xcolor}
+\usepackage{algorithm}
+\usepackage{algpseudocode}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,fit,backgrounds,calc}
+\usepackage[hidelinks]{hyperref}
+\usepackage{cite}
+\usepackage{listings}
+\lstset{basicstyle=\ttfamily\scriptsize,breaklines=true,frame=single,columns=fullflexible}
+\input{results_macros.tex}
+\input{auto_macros.tex}
+
+\begin{document}
+\title{Is Code Still a Better Action than Native Function Calling? A Controlled Study of Data-Analysis Agents}
+\author{\IEEEauthorblockN{Cezar}
+\IEEEauthorblockA{Generative AI --- Graduate Course Project, 2026}}
+\maketitle
+
+\begin{abstract}
+Writing code as the action of an LLM agent (CodeAct~\cite{wang2024codeact}) has become a mainstream design, adopted by agent libraries and recommended by model providers. The original evidence, however, compared code with JSON/text actions produced by prompting, before models were trained for native function calling. We revisit the question for data analysis over CSV files with open-weight models and the API's native tool-calling channel. We implement from scratch three agents that share the same model, context and answer protocol and differ only in their action space: chain-of-thought without execution (CoT), native function calls to 17 fixed pandas tools (JSON), and free Python code executed in a stateful sandbox (CodeAct). On InfiAgent-DABench~\cite{hu2024dabench} questions and a new Portuguese question set over Brazilian open data, with two model sizes (gpt-oss-20b and gpt-oss-120b), \resultsabstract\ An ablation that removes error messages measures how much of CodeAct's behaviour depends on self-debugging, and a failure analysis shows when code actions lose.
+\end{abstract}
+
+\section{Introduction}
+Large language models (LLMs) are increasingly deployed as \emph{agents} that observe an environment, choose an action, receive feedback and repeat~\cite{yao2023react}. A central design choice is the \emph{action space}. Tool-calling agents expose a fixed set of functions with a JSON schema~\cite{schick2023toolformer,qin2024toolllm}; CodeAct agents let the model write Python that is executed, returning the output or the traceback~\cite{wang2024codeact}. Code as action is now widespread: Hugging Face's \texttt{smolagents} makes a code agent its default~\cite{smolagents}, and Anthropic recommends letting agents call tools \emph{from code} to cut context and token usage~\cite{anthropic2025codemcp}.
+
+That ``code is better'' has become common knowledge, but the evidence behind it is narrower than the claim. CodeAct's main result (up to 20 points higher success) came from synthetic tool-composition tasks and from JSON/text actions written by \emph{prompting}, not by models trained to emit structured function calls. Since then, open models such as gpt-oss~\cite{gptoss2025} ship with native function calling. It is therefore not obvious whether code still wins on \emph{accuracy}, or whether its advantage has shifted to \emph{efficiency}, nor whether this depends on model size. We study these questions in a setting where they matter in practice: answering questions about real tables.
+
+\textbf{Research questions.}
+\begin{itemize}
+\item[\textbf{RQ1}] With native function calling, does CodeAct still answer more questions correctly than fixed JSON tools, or is the gain mainly in cost (tokens, turns)?
+\item[\textbf{RQ2}] Does the gap change with model size (20B vs.\ 120B parameters)?
+\item[\textbf{RQ3}] On which questions does code \emph{lose}, and why?
+\item[\textbf{RQ4}] How much of CodeAct's behaviour depends on informative error feedback (self-debugging)?
+\end{itemize}
+A CoT agent that cannot execute anything is included to separate the value of \emph{executing} from the value of the action being \emph{free code}.
+
+\textbf{Contributions.} (1)~A from-scratch implementation of three agents (CoT, JSON tools, CodeAct) sharing one model, prompt context and answer protocol, with a sandboxed stateful Python executor (\S\ref{sec:method}). (2)~A controlled, paired evaluation on stratified InfiAgent-DABench questions and 20 new Portuguese questions with script-computed gold answers, for two model sizes, with bootstrap confidence intervals and exact McNemar tests (\S\ref{sec:exp}). (3)~An error-feedback ablation and a qualitative failure analysis (\S\ref{sec:results}). (4)~A Gradio demo. Code, data and all traces are released.
+
+\textbf{What is reused.} The agent loop follows ReAct~\cite{yao2023react} and the code-action design follows CodeAct~\cite{wang2024codeact}; questions, labels and CSVs come from InfiAgent-DABench~\cite{hu2024dabench}; models are used through a hosted API (GroqCloud, free tier). All agent, tool, sandbox, evaluation and analysis code, the Portuguese question set and its reference solutions were written for this project. Generative AI (Claude) was used as a coding and writing assistant, as allowed by the course rules; all design decisions, results and their interpretation were checked by the author.
+
+\section{Related Work}
+\textbf{Reasoning and acting.} Chain-of-thought prompting~\cite{wei2022cot} elicits step-by-step reasoning but cannot observe the environment. ReAct~\cite{yao2023react} interleaves reasoning traces (\emph{thoughts}) with actions and observations, and is the loop we use for both tool-based agents. PAL~\cite{gao2023pal} offloads computation to a program but in a single, non-interactive step.
+\textbf{Action spaces.} Toolformer~\cite{schick2023toolformer} and ToolLLM~\cite{qin2024toolllm} train or prompt models to emit tool calls with structured arguments. CodeAct~\cite{wang2024codeact} unifies actions as executable Python, arguing that code natively supports control flow, composition and reuse of libraries, and that tracebacks provide automatic feedback for self-debugging~\cite{chen2024selfdebug}.
+\textbf{Data-analysis agents.} InfiAgent-DABench~\cite{hu2024dabench} provides 257 closed-form questions over 52 real CSV files, with a format-prompting protocol (\texttt{@name[value]}) for automatic scoring. Data Interpreter~\cite{hong2025datainterpreter} adds hierarchical task graphs and tool integration on top of code execution and reports 94.9\% accuracy on DABench with GPT-4o (75.9\% without an agent). Our goal is not to beat these systems but to isolate the effect of the action space with a small open model.
+
+\section{Method}\label{sec:method}
+\subsection{Problem formulation}
+Given a question $q$ (with constraints and a required answer format) and a table $D$, the agent must output an answer string $\hat y$ that matches the gold answer $y$. The agent is an LLM policy $\pi$ that, at turn $t$, receives the history
+\begin{equation}
+h_t = (c, q, r_1, a_1, o_1, \dots, r_{t-1}, a_{t-1}, o_{t-1}),
+\end{equation}
+where $c$ is a fixed \emph{context} (file name, shape, column names and dtypes, first 5 rows of $D$), and produces a thought $r_t$ and either an action $a_t \in \mathcal{A}$ or a final answer:
+\begin{equation}
+(r_t, a_t) \sim \pi(\cdot \mid h_t), \qquad (o_t, s_t) = \mathcal{E}(a_t, s_{t-1}).
+\end{equation}
+The environment $\mathcal{E}$ executes the action on its internal state $s$ (the DataFrame and any variables created so far) and returns an observation $o_t$ (output or error message). The episode ends when the model emits \texttt{Final Answer:} or after $T_{\max}=10$ turns, when one last answer is forced. The three agents differ \emph{only} in $\mathcal{A}$:
+\begin{itemize}
+\item \textbf{CoT:} $\mathcal{A}=\varnothing$. One call; the model reasons over $c$ only.
+\item \textbf{JSON tools:} $\mathcal{A}_{\text{JSON}} = \{(f, \theta) : f \in \mathcal{F}, \theta \in \Theta_f\}$, a native function call to one of $|\mathcal{F}|=17$ tools with JSON arguments (Table~\ref{tab:tools}). Tools may store intermediate tables under a name (\texttt{save\_as}) so that later calls can compose them.
+\item \textbf{CodeAct:} $\mathcal{A}_{\text{code}}$ is the set of Python programs, passed as the argument of a single function \texttt{execute\_python} and executed in a persistent interpreter where \texttt{df}, \texttt{pandas}, \texttt{numpy}, \texttt{scipy} and \texttt{sklearn} are available.
+\end{itemize}
+Every tool in $\mathcal{F}$ is itself a short pandas program, so $\mathcal{A}_{\text{JSON}}$ is, in effect, a strict subset of $\mathcal{A}_{\text{code}}$: the comparison measures the value of the extra expressiveness, not of different capabilities.
+
+\begin{table}[t]
+\centering\footnotesize
+\caption{Fixed tool set of the JSON agent (all implemented by us on pandas/scipy).}\label{tab:tools}
+\begin{tabular}{@{}p{0.95\columnwidth}@{}}
+\toprule
+\texttt{head}, \texttt{describe}, \texttt{column\_stats}, \texttt{value\_counts}, \texttt{filter\_rows}, \texttt{groupby\_agg}, \texttt{sort\_values}, \texttt{add\_column} (arithmetic, log, sqrt, date parts, type conversion), \texttt{fill\_missing}, \texttt{drop\_missing}, \texttt{drop\_duplicates}, \texttt{correlation} (Pearson/Spearman/Kendall with $p$-value), \texttt{zscore\_outliers}, \texttt{iqr\_outliers}, \texttt{linear\_regression} (OLS, $R^2$, RMSE), \texttt{ttest\_ind}, \texttt{calculate} (arithmetic only).\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Architecture}
+Figure~\ref{fig:arch} shows the shared loop. Only the \emph{action parser} and the \emph{executor} change between agents, which is what makes the comparison controlled. The CodeAct executor is a separate operating-system process that keeps a Python namespace across turns (like a Jupyter kernel), echoes the value of a trailing expression, captures \texttt{stdout}/\texttt{stderr}, truncates observations to 2{,}000 characters, and is killed after a 30\,s timeout (the agent is told that its variables were lost). Tracebacks are trimmed to the lines that refer to the agent's own cell.
+
+\begin{figure}[t]
+\centering
+\resizebox{\columnwidth}{!}{\begin{tikzpicture}[node distance=0.45cm and 0.5cm, every node/.style={font=\footnotesize},
+ box/.style={draw, rounded corners=2pt, align=center, minimum height=0.75cm, fill=white},
+ arr/.style={-{Stealth[length=2mm]}, thick}]
+\node[box, fill=blue!6] (llm) {LLM policy $\pi$\\(same model for all)};
+\node[box, left=0.6cm of llm] (ctx) {Question $q$ +\\context $c$ (schema,\\5 rows)};
+\node[box, below=0.6cm of llm] (parse) {Action parser};
+\node[box, below left=0.6cm and -0.6cm of parse, fill=orange!10] (json) {JSON: 17 fixed\\pandas tools};
+\node[box, below right=0.6cm and -0.6cm of parse, fill=blue!10] (code) {CodeAct: stateful\\Python sandbox};
+\node[box, right=0.6cm of llm, fill=green!8] (ans) {Final Answer\\\texttt{@name[value]}};
+\draw[arr] (ctx) -- (llm);
+\draw[arr] (llm) -- node[right]{$r_t, a_t$} (parse);
+\draw[arr] (parse) -- (json);
+\draw[arr] (parse) -- (code);
+\draw[arr] (llm) -- (ans);
+\draw[arr, dashed] (json.west) -- ++(-0.35,0) |- node[pos=0.25, left]{$o_t$} (llm.west);
+\draw[arr, dashed] (code.east) -- ++(0.35,0) |- node[pos=0.25, right]{$o_t$ / traceback} ($(llm.east)+(0,-0.2)$);
+\end{tikzpicture}}
+\caption{Shared think--act--observe loop. The three agents use the same LLM, context and answer protocol; only the action space (and thus parser/executor) differs. CoT skips the loop and answers directly.}\label{fig:arch}
+\end{figure}
+
+\begin{algorithm}[t]
+\caption{Agent loop (JSON and CodeAct)}\label{alg:loop}
+\small
+\begin{algorithmic}[1]
+\State $h \gets [\textsc{System}(\mathcal{A}),\ \textsc{User}(c, q)]$; \ $s \gets \textsc{Load}(D)$
+\For{$t = 1, \dots, T_{\max}$}
+  \State $m \gets \textsc{LLM}(h)$ \Comment{temperature 0}
+  \State $a \gets \textsc{ParseAction}(m)$
+  \If{$a = \varnothing$ \textbf{and} \textsc{HasFinal}$(m)$} \State \Return \textsc{Final}$(m)$ \EndIf
+  \If{$a = \varnothing$} \State $o \gets$ ``no action found'' \Else
+  \State $(ok, o, s) \gets \textsc{Execute}(a, s)$ \Comment{tool call or code cell}
+  \If{\textbf{not} $ok$ \textbf{and not} \textsc{Feedback}} \State $o \gets$ ``the action failed'' \EndIf
+  \EndIf
+  \State $h \gets h \oplus [\textsc{Assistant}(m), \textsc{User}(\text{``Observation: ''}\, o)]$
+\EndFor
+\State \Return \textsc{Final}$(\textsc{LLM}(h \oplus \text{``give your final answer''}))$
+\end{algorithmic}
+\end{algorithm}
+
+\subsection{Scoring}
+Following DABench~\cite{hu2024dabench}, answers are parsed as \texttt{@name[value]} pairs. A numeric value is correct if $|\hat v - v| \le \tfrac12 10^{-d}$, where $d$ is the number of decimals in the gold value (i.e., it rounds to the gold value); strings are compared case- and whitespace-insensitively. A question is correct only if \emph{all} its sub-answers are correct (\emph{accuracy by question}); we also report the fraction of correct sub-answers (\emph{partial}). For a sample of $n$ questions we report 95\% bootstrap confidence intervals (5{,}000 resamples), and, since all methods answer the same questions, we compare methods with the exact McNemar test on discordant pairs~\cite{mcnemar1947}:
+\begin{equation}
+p = \Pr\big[\,|X - \tfrac{n_{01}+n_{10}}{2}| \ge |n_{10} - \tfrac{n_{01}+n_{10}}{2}|\,\big],\ X \sim \mathrm{Bin}(n_{01}{+}n_{10}, \tfrac12),
+\end{equation}
+where $n_{10}$ ($n_{01}$) counts questions that only the first (second) method solves.
+
+\section{Experimental Setup}\label{sec:exp}
+\textbf{Models.} We use the two open-weight mixture-of-experts models gpt-oss-120b and gpt-oss-20b~\cite{gptoss2025}, served by GroqCloud's free tier, at temperature~0 with reasoning effort ``low'' and a 1{,}024-token limit per turn (2{,}048 for CoT, which must reason in a single call). Both agents with actions use the API's native tool-calling channel: CodeAct exposes a single function \texttt{execute\_python(code)}, while the JSON agent exposes the 17 tools of Table~\ref{tab:tools} as typed functions. \emph{Pilot observation:} when the same models were asked to write actions as text (\texttt{<execute>} blocks, as in the original CodeAct prompts), gpt-oss-120b skipped the action entirely and answered from its hidden reasoning in \pilotskip\ of CodeAct episodes, with \pilotacc\ accuracy; actions emitted through the trained tool-calling channel were used reliably. This is why we compare action spaces through native function calling.
+\textbf{DABench subset.} From the 257 closed-form DABench questions we drew 50 with stratification by difficulty (seed 42), then 30 of those with exactly 10 easy, 10 medium and 10 hard questions (seed 7), spanning \nfilesdab\ CSV files. The questions cover summary statistics, feature engineering, correlation, outlier detection, distributions and simple machine learning.
+\textbf{Portuguese set (PT-BR).} We wrote 20 questions in Portuguese (5 easy, 9 medium, 6 hard) over two Brazilian open datasets: the IBGE municipality table (5{,}571 rows; codes, coordinates, state, region, area code, time zone)~\cite{municipios} and the state-level COVID-19 time series (30{,}842 rows, 2020--2023)~\cite{covid19br}. Gold answers are computed by reference pandas code included in the repository. Several questions contain deliberate traps typical of real data, e.g.\ the COVID file mixes per-state rows with national \texttt{TOTAL} rows.
+\textbf{Ablation.} To isolate \emph{self-debugging}, we rerun CodeAct with error feedback replaced by the uninformative message ``Error: the action failed'' (no traceback). Because decoding is deterministic and LLM calls are cached, episodes without errors are identical in both conditions; differences come only from what happens after an error.
+\textbf{Measured quantities.} Accuracy (all sub-answers correct), partial accuracy, tokens per question (prompt + completion), LLM calls and actions per question, action error rate, and fraction of episodes that end without a well-formed final answer.
+
+\input{results_section.tex}
+
+\section{Conclusion}
+\input{conclusion.tex}
+
+\bibliographystyle{IEEEtran}
+\bibliography{refs}
+\end{document}

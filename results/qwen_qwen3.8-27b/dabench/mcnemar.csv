@@ -1,0 +1,4 @@
+A,B,A_only,B_only,p
+cot,json,0,3,0.25
+cot,codeact,0,3,0.25
+json,codeact,0,0,1.0

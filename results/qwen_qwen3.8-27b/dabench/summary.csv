@@ -1,0 +1,4 @@
+method,n,acc,ci_lo,ci_hi,partial,tokens_mean,llm_calls_mean,actions_mean,action_error_rate,q_with_error,recovered_given_error,no_final,seconds_mean,acc_easy,acc_medium,acc_hard
+CoT (no execution),5,0.2,0.0,0.6,0.3,2319.2,1.0,0.0,,0.0,,0.4,19.514975786209106,0.3333333333333333,0.0,
+JSON actions,5,1.0,1.0,1.0,1.0,9047.2,3.8,2.8,0.0,0.0,,0.0,44.47871651649475,1.0,1.0,
+CodeAct,5,1.0,1.0,1.0,1.0,3762.6,2.8,1.8,0.0,0.0,,0.0,15.91889042854309,1.0,1.0,

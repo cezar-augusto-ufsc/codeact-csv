@@ -1,0 +1,28 @@
+\section{Results}\label{sec:results}
+\input{tables.tex}
+\begin{figure*}[t]\centering
+\includegraphics[width=0.49\textwidth]{figs/main_dabench.pdf}\hfill
+\includegraphics[width=0.49\textwidth]{figs/levels_budget_dabench.pdf}
+\caption{DABench. Left: accuracy (95\% bootstrap CI) and tokens per question. Right: accuracy by difficulty for the larger model available, and fraction of questions solved within $k$ LLM calls.}\label{fig:main}
+\end{figure*}
+
+\subsection{RQ1: executing matters; code mostly buys efficiency}
+Table~\ref{tab:dab} and Fig.~\ref{fig:main} summarise DABench. With gpt-oss-20b, both agents that act clearly beat CoT (\accDSCot): JSON tools reach \accDSJson\ and CodeAct \accDSCode, and both differences from CoT are significant under the exact McNemar test ($p=\pDSCotJson$ and $p=\pDSCotCode$). CoT rarely hallucinates numbers: in \abstDSCot\ of the questions it states that it cannot compute the value without running code, an honest but useless answer.
+
+Between the two action spaces the accuracy gap is small and not significant (\nADSJsonCode\ vs.\ \nBDSJsonCode\ discordant questions, $p=\pDSJsonCode$). The difference is in cost: CodeAct uses \tokDSCode\ tokens per question against \tokDSJson\ for JSON, mostly because the 17 tool schemas are re-sent on every call and because JSON needs more calls (\callsDSJson\ vs.\ \callsDSCode) to compose operations that code does in one cell. The advantage of code concentrates on hard questions (\hardDSCode\ vs.\ \hardDSJson), which require operations outside the fixed tool set (ANOVA, train/test splits, multi-step feature engineering).
+
+\input{results_rq2.tex}
+
+\subsection{RQ3: when each action space fails}
+We inspected every question on which the two acting agents disagree or both fail (traces in the repository). Four patterns explain most failures:
+\begin{itemize}
+\item \textbf{Missing capability (JSON).} With no ANOVA tool, the JSON agent either stops (``I don't have a tool that can perform a one-way ANOVA'') or exhausts the 10-turn budget; with no train/test split in \texttt{linear\_regression}, it reports an in-sample RMSE (4.12 instead of 3.63). Code solves both by importing \texttt{scipy} or \texttt{sklearn}.
+\item \textbf{Code inside JSON (CodeAct).} When code travels as the string argument of \texttt{execute\_python}, the 20B model often emits raw, unescaped code, which the API rejects as a malformed tool call: \malfDSCode\ of CodeAct's actions, and almost all of its errors. The model usually recovers on the next turn, but each failure costs a call. Native function calling thus re-introduces, for code, the serialisation burden that CodeAct argued against.
+\item \textbf{Silent conventions (CodeAct).} Code gives freedom to choose defaults that differ from the benchmark's: \texttt{numpy.std} (population) instead of \texttt{pandas.std} (sample) changes 188.25 into 186.73. The fixed tool, which wraps pandas, gets this right by construction.
+\item \textbf{Ambiguous questions (both).} Some failures are shared and stem from under-specified questions or labels (e.g.\ the order of deletion and imputation in a preprocessing question), which neither action space can fix.
+\end{itemize}
+
+\input{results_rq4.tex}
+
+\subsection{Limitations}
+The sample is small (tens of questions per model) because of free-tier quotas, so only large differences are significant; we report intervals and paired tests rather than point estimates alone. We study one model family at two sizes; results may differ for models trained differently. Questions come from one benchmark plus our own set, whose gold answers we computed ourselves. The sandbox isolates execution in a separate process with a timeout but is not a security boundary; a deployed system would need container-level isolation.

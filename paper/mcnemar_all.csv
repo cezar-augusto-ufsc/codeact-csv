@@ -1,0 +1,7 @@
+dataset,model,A,B,A_only,B_only,p
+dabench,gpt-oss-20b,cot,json,1,8,0.0390625
+dabench,gpt-oss-20b,cot,codeact,1,9,0.021484375
+dabench,gpt-oss-20b,json,codeact,1,2,1.0
+dabench,gpt-oss-120b,cot,json,0,3,0.25
+dabench,gpt-oss-120b,cot,codeact,0,3,0.25
+dabench,gpt-oss-120b,json,codeact,0,0,1.0
