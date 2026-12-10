@@ -34,6 +34,22 @@ results/        per-question traces (JSONL), summaries and figures
 paper/          LaTeX source of the report
 ```
 
+## Results (DABench, 20 questions, Groq free tier, temperature 0)
+
+| Model | CoT | JSON tools | CodeAct | Tokens / question (CoT / JSON / CodeAct) |
+|---|---|---|---|---|
+| gpt-oss-20b | 25% | 70% | **80%** | 0.7k / 10.8k / **4.0k** |
+| gpt-oss-120b | 25% | 75% | **90%** | 0.7k / 7.6k / **3.5k** |
+
+- Acting is decisive: both acting agents beat CoT (McNemar p <= .012).
+- CodeAct vs. JSON tools: +10 to +15 points, not significant with 20 questions (p = .63 / .25); hard questions 67% vs 33% at both sizes; less than half the tokens.
+- Code sent through native function calling fails as malformed JSON in 43% of the 20B model's actions, 12% for 120B.
+- Removing error messages (ablation) leaves CodeAct-120B at 90%.
+
+![main results](paper/figs/main_dabench.png)
+
+Full tables, Portuguese-set results and failure analysis: `paper/main.pdf`, `paper/summary_all.csv`, `paper/failure_cases.md`.
+
 ## Setup
 
 ```bash
@@ -45,12 +61,12 @@ export LLM_BASE_URL=https://api.groq.com/openai/v1   # default; any OpenAI-compa
 ## Reproduce
 
 ```bash
-# main comparison (30 DABench questions x 3 methods)
+# main comparison (20 level-balanced DABench questions x 3 methods)
 python run_suite.py --model openai/gpt-oss-120b --native-tools --reasoning-effort low --order order30.json --limit 20
 # Portuguese questions
 python run_suite.py --model openai/gpt-oss-120b --native-tools --reasoning-effort low --dataset ptbr --order order10.json
 # ablation: CodeAct without error messages (no self-debugging signal)
-python run_suite.py --model openai/gpt-oss-120b --native-tools --reasoning-effort low --methods codeact --no-error-feedback --tag noerr
+python run_suite.py --model openai/gpt-oss-120b --native-tools --reasoning-effort low --methods codeact --no-error-feedback --tag noerr --order order30.json --limit 20
 # tables and figures
 python analyze_all.py && python gen_tex.py   # writes paper/summary_all.csv, figures and LaTeX tables
 ```

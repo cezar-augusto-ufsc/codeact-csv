@@ -2,21 +2,44 @@
 \caption{InfiAgent-DABench subset. Acc.: all sub-answers correct; Part.: fraction of correct sub-answers; kTok: tokens per question (thousands); Calls: LLM calls per question; Err.: fraction of actions that failed; Abst.: answers that decline or return NaN.}\label{tab:dab}
 \begin{tabular}{@{}llcccccc@{}}\toprule
 Model & Method & Acc.\,\% [95\% CI] & Part.\,\% & kTok & Calls & Err.\,\% & Abst.\,\% \\\midrule
-\multirow{3}{*}{gpt-oss-20b (n=16)} & CoT & 25 [6,50] & 31 & 0.7 & 1.0 & -- & 31 \\
- & JSON tools & 69 [44,88] & 72 & 9.8 & 4.9 & 4 & 12 \\
- & CodeAct & \textbf{75} [50,94] & 81 & 4.1 & 4.0 & 38 & 0 \\
+\multirow{3}{*}{gpt-oss-20b (n=20)} & CoT & 25 [10,45] & 30 & 0.7 & 1.0 & -- & 25 \\
+ & JSON tools & 70 [50,90] & 72 & 10.8 & 5.3 & 7 & 10 \\
+ & CodeAct & \textbf{80} [60,95] & 85 & 4.0 & 4.3 & 45 & 0 \\
 \midrule
-\multirow{3}{*}{gpt-oss-120b (n=3)} & CoT & 0 [0,0] & 0 & 0.8 & 1.0 & -- & 67 \\
- & JSON tools & \textbf{100} [100,100] & 100 & 6.9 & 3.7 & 14 & 0 \\
- & CodeAct & \textbf{100} [100,100] & 100 & 3.6 & 3.3 & 0 & 0 \\
+\multirow{3}{*}{gpt-oss-120b (n=20)} & CoT & 25 [10,45] & 28 & 0.7 & 1.0 & -- & 45 \\
+ & JSON tools & 75 [55,95] & 78 & 7.6 & 4.0 & 18 & 15 \\
+ & CodeAct & \textbf{90} [75,100] & 92 & 3.5 & 3.6 & 16 & 0 \\
+\bottomrule\end{tabular}\end{table*}
+\begin{table*}[t]\centering\footnotesize\setlength{\tabcolsep}{3pt}
+\caption{Portuguese questions over Brazilian open data (same columns as Table~\ref{tab:dab}).}\label{tab:pt}
+\begin{tabular}{@{}llcccccc@{}}\toprule
+Model & Method & Acc.\,\% [95\% CI] & Part.\,\% & kTok & Calls & Err.\,\% & Abst.\,\% \\\midrule
+\multirow{3}{*}{gpt-oss-20b (n=7)} & CoT & 14 [0,43] & 14 & 0.8 & 1.0 & -- & 29 \\
+ & JSON tools & 86 [57,100] & 86 & 14.2 & 6.6 & 9 & 0 \\
+ & CodeAct & \textbf{100} [100,100] & 100 & 2.5 & 3.7 & 44 & 0 \\
+\midrule
+\multirow{3}{*}{gpt-oss-120b (n=3)} & CoT & 33 [0,100] & 33 & 0.8 & 1.0 & -- & 0 \\
+ & JSON tools & 67 [0,100] & 67 & 7.3 & 4.0 & 17 & 0 \\
+ & CodeAct & \textbf{100} [100,100] & 100 & 3.3 & 4.3 & 29 & 0 \\
 \bottomrule\end{tabular}\end{table*}
 \begin{table}[t]\centering\footnotesize
 \caption{Exact McNemar tests on paired outcomes. $n_{A}$ ($n_{B}$): questions solved only by A (B).}\label{tab:mcnemar}
 \begin{tabular}{@{}llccc@{}}\toprule Data / model & A vs.\ B & $n_A$ & $n_B$ & $p$ \\\midrule
-DAB / gpt-oss-20b & CoT vs.\ JSON tools & 1 & 8 & 0.039 \\
-DAB / gpt-oss-20b & CoT vs.\ CodeAct & 1 & 9 & 0.021 \\
-DAB / gpt-oss-20b & JSON tools vs.\ CodeAct & 1 & 2 & 1.000 \\
-DAB / gpt-oss-120b & CoT vs.\ JSON tools & 0 & 3 & 0.250 \\
-DAB / gpt-oss-120b & CoT vs.\ CodeAct & 0 & 3 & 0.250 \\
-DAB / gpt-oss-120b & JSON tools vs.\ CodeAct & 0 & 0 & 1.000 \\
+DAB / gpt-oss-20b & CoT vs.\ JSON tools & 1 & 10 & 0.012 \\
+DAB / gpt-oss-20b & CoT vs.\ CodeAct & 1 & 12 & 0.003 \\
+DAB / gpt-oss-20b & JSON tools vs.\ CodeAct & 1 & 3 & 0.625 \\
+DAB / gpt-oss-120b & CoT vs.\ JSON tools & 1 & 11 & 0.006 \\
+DAB / gpt-oss-120b & CoT vs.\ CodeAct & 1 & 14 & 0.001 \\
+DAB / gpt-oss-120b & JSON tools vs.\ CodeAct & 0 & 3 & 0.250 \\
+PT / gpt-oss-20b & CoT vs.\ JSON tools & 0 & 5 & 0.062 \\
+PT / gpt-oss-20b & CoT vs.\ CodeAct & 0 & 6 & 0.031 \\
+PT / gpt-oss-20b & JSON tools vs.\ CodeAct & 0 & 1 & 1.000 \\
+PT / gpt-oss-120b & CoT vs.\ JSON tools & 0 & 1 & 1.000 \\
+PT / gpt-oss-120b & CoT vs.\ CodeAct & 0 & 2 & 0.500 \\
+PT / gpt-oss-120b & JSON tools vs.\ CodeAct & 0 & 1 & 1.000 \\
+\bottomrule\end{tabular}\end{table}
+\begin{table}[t]\centering\footnotesize\setlength{\tabcolsep}{3pt}
+\caption{Error-feedback ablation for CodeAct. Episodes without errors are identical in both conditions (deterministic decoding and caching).}\label{tab:abl}
+\begin{tabular}{@{}lccccc@{}}\toprule Data / model & \multicolumn{2}{c}{Acc.\,\%} & \#err. & \multicolumn{2}{c}{Acc.\,\% \textbar{} err.} \\ & fb & no fb & ep. & fb & no fb \\\midrule
+DAB / gpt-oss-120b & 90 & 90 & 5 & 80 & 80 \\
 \bottomrule\end{tabular}\end{table}
