@@ -1,2 +1,3 @@
 dataset,model,n,acc_feedback,acc_nofeedback,n_with_error,acc_err_feedback,acc_err_nofeedback,calls_feedback,calls_nofeedback,only_fb,only_nofb,p
+dabench,gpt-oss-20b,8,0.75,0.625,6,0.6666666666666666,0.5,3.625,4.625,1,0,1.0
 dabench,gpt-oss-120b,20,0.9,0.9,5,0.8,0.8,3.6,3.55,0,0,1.0

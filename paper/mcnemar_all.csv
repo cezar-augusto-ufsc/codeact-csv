@@ -5,9 +5,9 @@ dabench,gpt-oss-20b,json,codeact,1,3,0.625
 dabench,gpt-oss-120b,cot,json,1,11,0.00634765625
 dabench,gpt-oss-120b,cot,codeact,1,14,0.0009765625
 dabench,gpt-oss-120b,json,codeact,0,3,0.25
-ptbr,gpt-oss-20b,cot,json,0,5,0.0625
-ptbr,gpt-oss-20b,cot,codeact,0,6,0.03125
-ptbr,gpt-oss-20b,json,codeact,0,1,1.0
-ptbr,gpt-oss-120b,cot,json,0,1,1.0
-ptbr,gpt-oss-120b,cot,codeact,0,2,0.5
-ptbr,gpt-oss-120b,json,codeact,0,1,1.0
+ptbr,gpt-oss-20b,cot,json,0,7,0.015625
+ptbr,gpt-oss-20b,cot,codeact,0,9,0.00390625
+ptbr,gpt-oss-20b,json,codeact,0,2,0.5
+ptbr,gpt-oss-120b,cot,json,0,4,0.125
+ptbr,gpt-oss-120b,cot,codeact,0,6,0.03125
+ptbr,gpt-oss-120b,json,codeact,0,2,0.5

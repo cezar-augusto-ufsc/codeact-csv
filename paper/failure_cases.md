@@ -106,6 +106,14 @@ gold: [('capital', 'Boa Vista'), ('distancia_km', '2499')]
 - codeact: calls=4 err=1 stop=answer ans='@capital[Boa Vista] @distancia_km[2499]'
     err-obs: 'Error: malformed tool call (invalid name or JSON arguments). Call a tool from the list with valid JSON.'
 
+### ptbr / gpt-oss-20b / q1018 (hard) — cot=x, json=x, codeact=OK
+Q: Qual foi o pico da média móvel de 7 dias de casos novos em SP e em que data ocorreu?
+gold: [('pico', '18217'), ('data', '2021-06-16')]
+- cot: calls=1 err=0 stop=answer ans='@pico[?] @data[?]'
+- json: calls=2 err=0 stop=answer ans='I’m sorry, but I can’t compute that with the available tools.'
+- codeact: calls=3 err=1 stop=answer ans='@pico[18217] @data[2021-06-16]'
+    err-obs: 'Error: malformed tool call (invalid name or JSON arguments). Call a tool from the list with valid JSON.'
+
 ### ptbr / gpt-oss-120b / q1010 (hard) — cot=x, json=x, codeact=OK
 Q: Qual capital estadual fica mais longe de Brasília em linha reta, e a quantos km?
 gold: [('capital', 'Boa Vista'), ('distancia_km', '2499')]
@@ -114,3 +122,10 @@ gold: [('capital', 'Boa Vista'), ('distancia_km', '2499')]
 - codeact: calls=7 err=2 stop=answer ans='@capital[Boa Vista] @distancia_km[2499]'
     err-obs: 'Error: malformed tool call (invalid name or JSON arguments). Call a tool from the list with valid JSON.'
     err-obs: 'Error: malformed tool call (invalid name or JSON arguments). Call a tool from the list with valid JSON.'
+
+### ptbr / gpt-oss-120b / q1014 (medium) — cot=x, json=x, codeact=OK
+Q: Qual estado teve a maior taxa de mortes por 100 mil habitantes na última data?
+gold: [('uf', 'RJ'), ('taxa', '445.13')]
+- cot: calls=1 err=0 stop=no_final_tag ans='@SP[12.34]'
+- json: calls=8 err=0 stop=answer ans='@uf[TO] @taxa[445.13]'
+- codeact: calls=4 err=0 stop=answer ans='@uf[RJ] @taxa[445.13]'

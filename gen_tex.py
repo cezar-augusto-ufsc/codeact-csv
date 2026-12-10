@@ -47,7 +47,7 @@ with open(os.path.join(P, "tables.tex"), "w") as f:
         f.write("\\begin{table}[t]\\centering\\footnotesize\\setlength{\\tabcolsep}{3pt}\n\\caption{Error-feedback ablation for CodeAct. Episodes without errors are identical in both conditions (deterministic decoding and caching).}\\label{tab:abl}\n"
                 "\\begin{tabular}{@{}lccccc@{}}\\toprule Data / model & \\multicolumn{2}{c}{Acc.\\,\\%} & \\#err. & \\multicolumn{2}{c}{Acc.\\,\\% \\textbar{} err.} \\\\ & fb & no fb & ep. & fb & no fb \\\\\\midrule\n")
         for r in A.itertuples():
-            f.write(f"{'DAB' if r.dataset=='dabench' else 'PT'} / {r.model} & {pct(r.acc_feedback)} & {pct(r.acc_nofeedback)} & {r.n_with_error} & {pct(r.acc_err_feedback)} & {pct(r.acc_err_nofeedback)} \\\\\n")
+            f.write(f"{'DAB' if r.dataset=='dabench' else 'PT'} / {r.model} (n={r.n}) & {pct(r.acc_feedback)} & {pct(r.acc_nofeedback)} & {r.n_with_error} & {pct(r.acc_err_feedback)} & {pct(r.acc_err_nofeedback)} \\\\\n")
         f.write("\\bottomrule\\end{tabular}\\end{table}\n")
 print(open(os.path.join(P, "tables.tex")).read()[:600])
 
