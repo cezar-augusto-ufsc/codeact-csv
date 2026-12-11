@@ -87,7 +87,7 @@ and see each thought, code cell and observation of the agent.
 - InfiAgent-DABench (Hu et al., ICML 2024): questions, labels and CSVs from https://github.com/InfiAgent/InfiAgent
 - Brazilian municipalities: https://github.com/kelvins/municipios-brasileiros ; COVID-19 by state: https://github.com/wcota/covid19br
 - CodeAct (Wang et al., 2024) and ReAct (Yao et al., 2023) define the agent designs re-implemented here.
-- Generative AI (Claude) was used as a coding and writing assistant, as allowed by the course rules; the author validated the code and results.
+- Use of generative AI: Claude (Anthropic) helped develop this project as a programming and writing assistant, following the author's specifications; the author chose the research questions and setup, reviewed the results and is responsible for the content (see the paper).
 
 ## Safety note
 
