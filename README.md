@@ -89,6 +89,11 @@ and see each thought, code cell and observation of the agent.
 - CodeAct (Wang et al., 2024) and ReAct (Yao et al., 2023) define the agent designs re-implemented here.
 - Use of generative AI: Claude (Anthropic) helped develop this project as a programming and writing assistant, following the author's specifications; the author chose the research questions and setup, reviewed the results and is responsible for the content (see the paper).
 
+## License
+
+The code in this repository is released under the [MIT License](LICENSE).
+The datasets listed above keep their own licenses.
+
 ## Safety note
 
 The sandbox runs model-written code in a separate process with a timeout, but it is **not** a security boundary.
